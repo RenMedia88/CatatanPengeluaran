@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Catatan Pengeluaran 2027</title>
+<meta name="claude:search" content="Pencatat pengeluaran pribadi tahun 2027 dengan rekap harian, mingguan, dan bulanan. Pengguna mencatat belanja per kategori, melihat total dan diagram pie, dan menghapus catatan. Aplikasi keuangan sederhana berbahasa Indonesia.">
+<style>
+:root{--bg:#f4f6f5;--card:#fff;--ink:#17211d;--mute:#5d6b65;--line:#dde4e1;--acc:#0f7a55;--on:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101613;--card:#19211d;--ink:#e8efec;--mute:#9aaba3;--line:#2b3731;--acc:#4cc79a;--on:#08140f;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#101613;--card:#19211d;--ink:#e8efec;--mute:#9aaba3;--line:#2b3731;--acc:#4cc79a;--on:#08140f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+main{max-width:680px;margin:auto;padding:16px}
+h1{font-size:1.4rem;margin:4px 0}h2{font-size:1rem;margin:0 0 10px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
+input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%;min-width:0}
+label{display:block;font-size:.85rem;color:var(--mute);margin-bottom:8px}
+input,select,button{font-size:16px;min-height:44px}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block}
+.row span:first-child{flex:1;min-width:0}
+.row span+span{white-space:nowrap}
+.pri{background:var(--acc);color:var(--on);border:0;font-weight:600}
+.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:12px}
+.tot section{margin:0}.tot b{display:block;font-size:1.25rem;color:var(--acc)}
+small{color:var(--mute)}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.row button{width:auto;flex:none;padding:4px 10px;font-size:.8rem}
+#pie{width:180px;height:180px;border-radius:50%;margin:0 auto 12px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:8px}
+</style></head><body>
+<div id="kunci" style="max-width:360px;margin:auto;padding:16px">
+<section><h2 id="kjudul">Catatan Pengeluaran</h2>
+<label>Username<input id="nama" autocomplete="username" autocapitalize="none"></label>
+<label>Password<input id="sandi" type="password" autocomplete="current-password"></label>
+<button class="pri" id="masuk" disabled>Memuat…</button>
+<small id="kpesan" role="status"></small></section></div>
+<main hidden><button id="tutup">Keluar (kunci lagi)</button>
+<h1>Catatan Pengeluaran 2027</h1>
+<small id="status">Memuat data…</small>
+<section>
+<h2>Tambah pengeluaran</h2>
+<label>Tanggal<input type="date" id="tgl" min="2027-01-01" max="2027-12-31"></label>
+<label>Kategori<select id="kat"><option>Makan &amp; Minum</option><option>Belanja</option><option>Bensin</option><option>Kuota</option><option>Lainnya</option></select></label>
+<label>Jumlah (Rp)<input id="jml" inputmode="numeric" placeholder="25.000"></label>
+<label><span id="ketl">Keterangan (opsional)</span><input id="ket" maxlength="120"></label>
+<button class="pri" id="simpan" disabled>Simpan</button>
+<small id="pesan" role="status"></small>
+</section>
+<label style="margin-top:12px">Lihat rekap untuk tanggal<input type="date" id="lihat" min="2027-01-01" max="2027-12-31"></label>
+<div class="tot">
+<section>Harian<b id="h"></b><small id="hi"></small></section>
+<section>Mingguan<b id="m"></b><small id="mi"></small></section>
+<section>Bulanan<b id="b"></b><small id="bi"></small></section>
+</div>
+<section><h2>Kategori bulan ini</h2><div id="pie" role="img" aria-label="Diagram pie pengeluaran per kategori"></div><div id="kategori"></div></section>
+<section><h2>Catatan bulan ini</h2><div id="daftar"></div></section>
+<section><h2>Rekap tahun 2027</h2><div id="tahun"></div></section>
+</main>
+<script>
+const $=i=>document.getElementById(i),KEY='pengeluaran2027';
+const rp=n=>'Rp'+n.toLocaleString('id-ID');
+const iso=d=>d.toISOString().slice(0,10),D=s=>new Date(s+'T00:00:00Z');
+const tampil=(s,o={day:'numeric',month:'short'})=>D(s).toLocaleDateString('id-ID',{...o,timeZone:'UTC'});
+const sum=a=>a.reduce((t,x)=>t+x.jml,0);
+let data=[],col=null;
+const now=new Date(),lokal=iso(new Date(now-now.getTimezoneOffset()*60000));
+$('tgl').value=$('lihat').value=lokal.startsWith('2027')?lokal:'2027-01-01';
+function el(t,teks){const e=document.createElement(t);e.textContent=teks;return e}
+function baris(box,a,b){const r=el('div','');r.className='row';r.append(el('span',a),el('span',b));box.append(r);return r}
+function render(){
+ const s=$('lihat').value||'2027-01-01',d=D(s);
+ const a=new Date(d);a.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);
+ const z=new Date(a);z.setUTCDate(a.getUTCDate()+6);
+ const bln=data.filter(x=>x.tgl.slice(0,7)===s.slice(0,7));
+ $('h').textContent=rp(sum(data.filter(x=>x.tgl===s)));$('hi').textContent=tampil(s);
+ $('m').textContent=rp(sum(data.filter(x=>x.tgl>=iso(a)&&x.tgl<=iso(z))));$('mi').textContent='Senin–Minggu, '+tampil(iso(a))+' – '+tampil(iso(z));
+ $('b').textContent=rp(sum(bln));$('bi').textContent=tampil(s,{month:'long',year:'numeric'});
+ const k=$('kategori');k.textContent='';
+ const warna=['#e8684a','#4a8fe8','#e8b23a','#8a63d2','#2fa57a'],total=sum(bln),irisan=[];let awal=0;
+ [...$('kat').options].forEach((o,i)=>{const n=sum(bln.filter(x=>x.kat===o.value)),persen=total?n/total*100:0;
+  irisan.push(warna[i]+' '+awal+'% '+(awal+=persen)+'%');
+  const r=baris(k,o.value,rp(n)+' ('+persen.toLocaleString('id-ID',{maximumFractionDigits:1})+'%)'),dot=el('i','');dot.className='dot';dot.style.background=warna[i];r.firstChild.prepend(dot)});
+ $('pie').style.background=total?'conic-gradient('+irisan.join(',')+')':'var(--line)';
+ const l=$('daftar');l.textContent='';
+ if(!bln.length)l.append(el('small','Belum ada catatan di bulan ini.'));
+ for(const x of [...bln].sort((p,q)=>q.tgl.localeCompare(p.tgl))){
+  const r=baris(l,tampil(x.tgl)+' · '+x.kat+(x.ket?' — '+x.ket:''),rp(x.jml));
+  const h=el('button','Hapus');h.onclick=()=>{if(h.dataset.yakin)hapus(x.id);else{h.dataset.yakin=1;h.textContent='Yakin?'}};r.append(h)}
+ const t=$('tahun');t.textContent='';
+ for(let i=1;i<=12;i++){const p='2027-'+String(i).padStart(2,'0');baris(t,tampil(p+'-01',{month:'long'}),rp(sum(data.filter(x=>x.tgl.startsWith(p)))))}
+ baris(t,'Total setahun',rp(sum(data))).style.fontWeight=700;
+}
+async function pasangKunci(ref){
+ let akun=null;
+ try{
+  if(ref){const s=await ref.get();if(s.exists)akun=s.data();else if(s.metadata&&s.metadata.fromCache)throw 0}
+  else akun=JSON.parse(localStorage.getItem(KEY+'akun'));
+ }catch(e){$('kpesan').textContent='Data kunci tidak bisa dimuat. Buka ulang halaman.';return}
+ const label=()=>{$('masuk').textContent=akun?'Masuk':'Buat akun';$('kjudul').textContent=akun?'Masuk':'Buat username & password'};
+ label();$('masuk').disabled=false;
+ const acak=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+ $('masuk').onclick=async()=>{
+  const n=$('nama').value.trim().toLowerCase(),p=$('sandi').value;
+  if(!n||p.length<6){$('kpesan').textContent='Isi username, dan password minimal 6 karakter.';return}
+  $('masuk').disabled=true;
+  try{
+   const hash=await acak(n+':'+p);
+   if(!akun){const baru={hash};if(ref)await ref.set(baru);else localStorage.setItem(KEY+'akun',JSON.stringify(baru));akun=baru;label()}
+   if(hash===akun.hash){$('kunci').hidden=true;document.querySelector('main').hidden=false;$('sandi').value=$('kpesan').textContent=''}
+   else $('kpesan').textContent='Username atau password salah.';
+  }catch(e){$('kpesan').textContent='Gagal, coba lagi.'}
+  $('masuk').disabled=false;
+ };
+ $('sandi').onkeydown=e=>{if(e.key==='Enter'&&!$('masuk').disabled)$('masuk').click()};
+ $('tutup').onclick=()=>{document.querySelector('main').hidden=true;$('kunci').hidden=false};
+}
+function lokalSimpan(arr){localStorage.setItem(KEY,JSON.stringify(arr))}
+async function hapus(id){
+ try{if(col)await col.doc(id).delete();else{const n=data.filter(x=>x.id!==id);lokalSimpan(n);data=n;render()}}
+ catch(e){$('pesan').textContent='Gagal menghapus, coba lagi.'}
+}
+$('simpan').onclick=async()=>{
+ const x={tgl:$('tgl').value,kat:$('kat').value,jml:Number($('jml').value.replace(/\D/g,'')),ket:$('ket').value.trim()};
+ const err=!x.tgl.startsWith('2027')?'Tanggal harus di tahun 2027.':!x.jml?'Isi jumlahnya.':x.kat==='Lainnya'&&!x.ket?'Isi keterangan untuk Lainnya.':'';
+ if(err){$('pesan').textContent=err;return}
+ const id='e'+Date.now()+Math.random().toString(36).slice(2,6);
+ $('simpan').disabled=true;
+ try{
+  if(col)await col.doc(id).set(x);else{const n=[...data,{...x,id}];lokalSimpan(n);data=n}
+  $('jml').value=$('ket').value='';$('lihat').value=x.tgl;$('pesan').textContent='Tersimpan.';render();
+ }catch(e){$('pesan').textContent='Gagal menyimpan, coba lagi.'}
+ $('simpan').disabled=false;
+};
+$('jml').oninput=e=>{const n=e.target.value.replace(/\D/g,'');e.target.value=n?Number(n).toLocaleString('id-ID'):''};
+$('kat').onchange=()=>$('ketl').textContent=$('kat').value==='Lainnya'?'Keterangan (wajib)':'Keterangan (opsional)';
+$('lihat').onchange=render;
+render();
+(async()=>{
+ let db=null,user=null;
+ try{if(window.claude){db=await claude.use('db');user=await claude.use('user')}}catch(e){}
+ const uid=db&&user?await user.id().catch(()=>null):null;
+ pasangKunci(uid?db.collection('data/users/'+uid+'/lists/kunci').doc('akun'):null);
+ if(uid){
+  col=db.collection('data/users/'+uid);
+  col.onSnapshot(q=>{data=q.docs.map(d=>({...d.data(),id:d.id}));render();$('status').textContent='Data tersimpan di akun Anda.';$('simpan').disabled=false},
+   ()=>$('status').textContent='Data tidak bisa dimuat. Buka ulang halaman.');
+ }else{
+  try{data=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+  $('status').textContent='Data tersimpan di browser perangkat ini saja.';$('simpan').disabled=false;render();
+ }
+})();
+</script></body></html>
