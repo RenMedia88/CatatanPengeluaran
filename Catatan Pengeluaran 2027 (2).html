@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Catatan Pengeluaran 2027</title>
+<meta name="claude:search" content="Pencatat keuangan pribadi tahun 2027 dalam rupiah. Pengguna mencatat pengeluaran dan pemasukan, mencentang tagihan bulanan, serta melihat rekap harian, mingguan, bulanan dan diagram pie.">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f4fb;--card:#fff;--ink:#171a33;--mute:#626783;--line:#e4e6f2;--acc:#5146e5;--on:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e0f1c;--card:#191b2e;--ink:#eceefb;--mute:#a2a7c4;--line:#2b2e48;--acc:#a39bff;--on:#14113a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e0f1c;--card:#191b2e;--ink:#eceefb;--mute:#a2a7c4;--line:#2b2e48;--acc:#a39bff;--on:#14113a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+main{max-width:680px;margin:auto;padding:16px}
+h1{font-size:1.4rem;margin:4px 0}h2{font-size:1rem;margin:0 0 10px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
+input,select,button{font:inherit;font-size:16px;min-height:44px;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%;min-width:0}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block}
+label{display:block;font-size:.85rem;color:var(--mute);margin-bottom:8px}
+nav{display:flex;gap:6px;margin:10px 0}
+.pri,nav button[aria-pressed=true]{background:var(--acc);color:var(--on);font-weight:600}
+.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px}
+.tot section{margin:0}.tot b{display:block;font-size:1.2rem;color:var(--acc)}
+small{color:var(--mute)}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.row span:first-child{flex:1;min-width:0}.row span+span{white-space:nowrap}
+.row button{width:auto;flex:none;padding:4px 10px;font-size:.8rem}
+.row input[type=checkbox]{width:24px;min-height:24px;flex:none;accent-color:var(--acc)}
+#pie{width:190px;height:190px;border-radius:50%;margin:0 auto 14px;-webkit-mask:radial-gradient(circle,transparent 52px,#000 53px);mask:radial-gradient(circle,transparent 52px,#000 53px)}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+h1{font-size:1.5rem;font-weight:800;letter-spacing:-.02em}
+section{border-radius:20px;padding:18px;box-shadow:0 6px 20px rgb(30 25 90/.07)}
+input,select,button{border-radius:12px}
+button{cursor:pointer;font-weight:600}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+nav{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:5px}
+nav button{border:0}
+.pri,nav button[aria-pressed=true]{background:linear-gradient(135deg,#5146e5,#8b3fd9);color:#fff;border:0}
+.tot:has(#saldo) section{background:linear-gradient(135deg,#4338ca,#7e22ce);color:#fff;border:0}
+.tot:has(#saldo) b,.tot:has(#saldo) small{color:#fff}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:8px}
+</style></head><body><main>
+<h1>Catatan Pengeluaran 2027</h1>
+<small id="status">Memuat data…</small>
+<nav><button data-m="keluar">Pengeluaran</button><button data-m="masuk">Pemasukan</button><button data-m="tagihan">Tagihan</button></nav>
+<label>Lihat rekap untuk tanggal<input type="date" id="lihat" min="2027-01-01" max="2027-12-31"></label>
+<div class="tot"><section>Pemasukan bulan ini<b id="tm"></b></section><section>Sisa saldo bulan ini<b id="saldo"></b><small>pemasukan − pengeluaran − tagihan lunas</small></section></div>
+
+<div id="keluar">
+<section><h2>Tambah pengeluaran</h2>
+<label>Tanggal<input type="date" id="tgl" min="2027-01-01" max="2027-12-31"></label>
+<label>Kategori<select id="kat"><option>Makan &amp; Minum</option><option>Belanja</option><option>Bensin</option><option>Kuota</option><option>Lainnya</option></select></label>
+<label>Jumlah (Rp)<input id="jml" class="uang" inputmode="numeric" placeholder="25.000"></label>
+<label><span id="ketl">Keterangan (opsional)</span><input id="ket" maxlength="120"></label>
+<button class="pri simpan" id="simpan" disabled>Simpan</button><small id="pesan" role="status"></small></section>
+<div class="tot"><section>Harian<b id="h"></b><small id="hi"></small></section><section>Mingguan<b id="m"></b><small id="mi"></small></section><section>Bulanan<b id="b"></b><small id="bi"></small></section></div>
+<section><h2>Kategori bulan ini</h2><div id="pie" role="img" aria-label="Diagram pie pengeluaran per kategori"></div><div id="kategori"></div></section>
+<section><h2>Catatan bulan ini</h2><div id="daftar"></div></section>
+<section><h2>Pengeluaran per bulan 2027</h2><div id="tahun"></div></section>
+</div>
+
+<div id="masuk" hidden>
+<section><h2>Tambah pemasukan</h2>
+<label>Tanggal<input type="date" id="ptgl" min="2027-01-01" max="2027-12-31"></label>
+<label>Sumber<input id="pket" maxlength="120" placeholder="Gaji, usaha, dll."></label>
+<label>Jumlah (Rp)<input id="pjml" class="uang" inputmode="numeric" placeholder="1.000.000"></label>
+<button class="pri simpan" id="psimpan" disabled>Simpan</button><small id="ppesan" role="status"></small></section>
+<section><h2>Pemasukan bulan ini</h2><div id="pdaftar"></div></section>
+</div>
+
+<div id="tagihan" hidden>
+<section><h2 id="tjudul"></h2><div id="tdaftar"></div><small id="tpesan" role="status"></small></section>
+<section><h2>Total tagihan tiap bulan</h2><div id="ttahun"></div></section>
+</div>
+</main>
+<script>
+const $=i=>document.getElementById(i),KEY='pengeluaran2027';
+const fmt=new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0});
+const rp=n=>fmt.format(n);
+const iso=d=>d.toISOString().slice(0,10),D=s=>new Date(s+'T00:00:00Z');
+const tampil=(s,o={day:'numeric',month:'short'})=>D(s).toLocaleDateString('id-ID',{...o,timeZone:'UTC'});
+const sum=a=>a.reduce((t,x)=>t+x.jml,0);
+const bulan=i=>'2027-'+String(i).padStart(2,'0');
+const TAGIHAN=[{id:'t1',jml:197332,tgl:1,akhir:1},{id:'t2',jml:144166,tgl:1,akhir:11},{id:'t3',jml:275334,tgl:22,akhir:3},{id:'t4',jml:79000,tgl:21,akhir:6},{id:'t5',jml:455000,tgl:24,akhir:3}];
+const tagihanBulan=i=>TAGIHAN.filter(t=>i<=t.akhir);
+const data={keluar:[],masuk:[],lunas:[]},toko={};
+const now=new Date(),lokal=iso(new Date(now-now.getTimezoneOffset()*60000));
+$('tgl').value=$('ptgl').value=$('lihat').value=lokal.startsWith('2027')?lokal:'2027-01-01';
+function el(t,teks){const e=document.createElement(t);e.textContent=teks;return e}
+function baris(box,a,b){const r=el('div','');r.className='row';r.append(el('span',a),el('span',b));box.append(r);return r}
+function tombolHapus(r,nama,id,pesan){const h=el('button','Hapus');h.onclick=async()=>{if(!h.dataset.yakin){h.dataset.yakin=1;h.textContent='Yakin?';return}
+ try{await toko[nama].del(id)}catch(e){$(pesan).textContent='Gagal menghapus, coba lagi.'}};r.append(h)}
+function render(){
+ const s=$('lihat').value||'2027-01-01',d=D(s),ym=s.slice(0,7),no=+s.slice(5,7);
+ const a=new Date(d);a.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);
+ const z=new Date(a);z.setUTCDate(a.getUTCDate()+6);
+ const bln=data.keluar.filter(x=>x.tgl.startsWith(ym)),pm=data.masuk.filter(x=>x.tgl.startsWith(ym));
+ const sudah=t=>data.lunas.some(x=>x.id===ym+'-'+t.id),daftarT=tagihanBulan(no);
+ $('tm').textContent=rp(sum(pm));$('saldo').textContent=rp(sum(pm)-sum(bln)-sum(daftarT.filter(sudah)));
+ $('h').textContent=rp(sum(data.keluar.filter(x=>x.tgl===s)));$('hi').textContent=tampil(s);
+ $('m').textContent=rp(sum(data.keluar.filter(x=>x.tgl>=iso(a)&&x.tgl<=iso(z))));$('mi').textContent=tampil(iso(a))+' – '+tampil(iso(z));
+ $('b').textContent=rp(sum(bln));$('bi').textContent=tampil(s,{month:'long',year:'numeric'});
+ const k=$('kategori');k.textContent='';
+ const warna=['#e8684a','#4a8fe8','#e8b23a','#8a63d2','#2fa57a'],total=sum(bln),irisan=[];let awal=0;
+ [...$('kat').options].forEach((o,i)=>{const n=sum(bln.filter(x=>x.kat===o.value)),p=total?n/total*100:0;
+  irisan.push(warna[i]+' '+awal+'% '+(awal+=p)+'%');
+  const r=baris(k,o.value,rp(n)+' ('+p.toLocaleString('id-ID',{maximumFractionDigits:1})+'%)'),dot=el('i','');dot.className='dot';dot.style.background=warna[i];r.firstChild.prepend(dot)});
+ $('pie').style.background=total?'conic-gradient('+irisan.join(',')+')':'var(--line)';
+ for(const [box,list,nama,pesan] of [['daftar',bln,'keluar','pesan'],['pdaftar',pm,'masuk','ppesan']]){
+  const l=$(box);l.textContent='';if(!list.length)l.append(el('small','Belum ada catatan di bulan ini.'));
+  for(const x of [...list].sort((p,q)=>q.tgl.localeCompare(p.tgl)))tombolHapus(baris(l,tampil(x.tgl)+(x.kat?' · '+x.kat:'')+(x.ket?' — '+x.ket:''),rp(x.jml)),nama,x.id,pesan);
+ }
+ $('tjudul').textContent='Tagihan '+tampil(s,{month:'long',year:'numeric'});
+ const t=$('tdaftar');t.textContent='';
+ if(!daftarT.length)t.append(el('small','Tidak ada tagihan di bulan ini.'));
+ for(const g of daftarT){
+  const r=baris(t,'Tagihan '+g.id.slice(1)+(g.tgl?' · tanggal '+g.tgl:''),rp(g.jml)),c=el('input','');
+  c.type='checkbox';c.checked=sudah(g);c.disabled=!toko.lunas||!toko.lunas.siap;c.setAttribute('aria-label','Sudah dibayar: tagihan '+g.id.slice(1));
+  c.onchange=async()=>{const id=ym+'-'+g.id;try{c.checked?await toko.lunas.set(id,{jml:g.jml}):await toko.lunas.del(id);$('tpesan').textContent=''}catch(e){$('tpesan').textContent='Gagal menyimpan, coba lagi.';render()}};
+  r.prepend(c);
+ }
+ if(daftarT.length){baris(t,'Total tagihan',rp(sum(daftarT))).style.fontWeight=700;baris(t,'Sudah dibayar',rp(sum(daftarT.filter(sudah))));baris(t,'Belum dibayar',rp(sum(daftarT.filter(g=>!sudah(g)))))}
+ const y=$('tahun'),ty=$('ttahun');y.textContent=ty.textContent='';let setahun=0;
+ for(let i=1;i<=12;i++){const nm=tampil(bulan(i)+'-01',{month:'long'}),n=sum(tagihanBulan(i));setahun+=n;
+  baris(y,nm,rp(sum(data.keluar.filter(x=>x.tgl.startsWith(bulan(i))))));baris(ty,nm,rp(n))}
+ baris(y,'Total setahun',rp(sum(data.keluar))).style.fontWeight=700;
+ baris(ty,'Total setahun',rp(setahun)).style.fontWeight=700;
+}
+async function tambah(nama,x,pesan,tombol,kosong){
+ const err=!x.tgl.startsWith('2027')?'Tanggal harus di tahun 2027.':!x.jml?'Isi jumlahnya.':'';
+ if(err){$(pesan).textContent=err;return}
+ $(tombol).disabled=true;
+ try{await toko[nama].set('e'+Date.now()+Math.random().toString(36).slice(2,6),x);
+  kosong.forEach(i=>$(i).value='');$('lihat').value=x.tgl;$(pesan).textContent='Tersimpan.';render();
+ }catch(e){$(pesan).textContent='Gagal menyimpan, coba lagi.'}
+ $(tombol).disabled=false;
+}
+const angka=i=>Number($(i).value.replace(/\D/g,''));
+$('simpan').onclick=()=>{
+ const x={tgl:$('tgl').value,kat:$('kat').value,jml:angka('jml'),ket:$('ket').value.trim()};
+ if(x.kat==='Lainnya'&&!x.ket){$('pesan').textContent='Isi keterangan untuk Lainnya.';return}
+ tambah('keluar',x,'pesan','simpan',['jml','ket']);
+};
+$('psimpan').onclick=()=>tambah('masuk',{tgl:$('ptgl').value,ket:$('pket').value.trim(),jml:angka('pjml')},'ppesan','psimpan',['pjml','pket']);
+document.querySelectorAll('.uang').forEach(u=>u.oninput=()=>{const n=u.value.replace(/\D/g,'');u.value=n?Number(n).toLocaleString('id-ID'):''});
+$('kat').onchange=()=>$('ketl').textContent=$('kat').value==='Lainnya'?'Keterangan (wajib)':'Keterangan (opsional)';
+$('lihat').onchange=render;
+function menu(m){document.querySelectorAll('nav button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.m===m);$(b.dataset.m).hidden=b.dataset.m!==m})}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>menu(b.dataset.m));
+menu('keluar');render();
+const TOMBOL={keluar:'simpan',masuk:'psimpan'};
+function siap(nama){toko[nama].siap=true;if(TOMBOL[nama])$(TOMBOL[nama]).disabled=false;render()}
+(async()=>{
+ let db=null,user=null;
+ try{if(window.claude){db=await claude.use('db');user=await claude.use('user')}}catch(e){}
+ const uid=db&&user?await user.id().catch(()=>null):null;
+ for(const nama of ['keluar','masuk','lunas']){
+  if(uid){
+   const col=db.collection('data/users/'+uid+(nama==='keluar'?'':'/lists/'+nama));
+   toko[nama]={set:(id,x)=>col.doc(id).set(x),del:id=>col.doc(id).delete()};
+   col.onSnapshot(q=>{data[nama]=q.docs.map(d=>({...d.data(),id:d.id}));siap(nama)},()=>$('status').textContent='Data tidak bisa dimuat. Buka ulang halaman.');
+  }else{
+   const k=nama==='keluar'?KEY:KEY+nama;
+   try{data[nama]=JSON.parse(localStorage.getItem(k))||[]}catch(e){}
+   const tulis=n=>{localStorage.setItem(k,JSON.stringify(n));data[nama]=n;render()};
+   toko[nama]={set:async(id,x)=>tulis([...data[nama].filter(y=>y.id!==id),{...x,id}]),del:async id=>tulis(data[nama].filter(y=>y.id!==id))};
+   siap(nama);
+  }
+ }
+ $('status').textContent=uid?'Data tersimpan di akun Anda.':'Data tersimpan di browser perangkat ini saja.';
+})();
+</script></body></html>
